@@ -1,1 +1,7 @@
 *.log
+# Word lock files and the assessment document
+~$*
+*.docx
+# TLS keys/certificates created locally
+*.key
+*.crt

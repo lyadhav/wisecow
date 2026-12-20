@@ -3,6 +3,7 @@ name: CI/CD
 on:
   push:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   build-and-push:
@@ -29,21 +30,62 @@ jobs:
         with:
           context: .
           push: true
-          tags: ${{ steps.name.outputs.image }}:${{ github.sha }}
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:latest
 
   deploy:
     needs: build-and-push
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    env:
+      IMAGE: ${{ needs.build-and-push.outputs.image }}:${{ github.sha }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up kubeconfig
-        run: |
-          mkdir -p ~/.kube
-          echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > ~/.kube/config
+      - name: Create Kubernetes cluster (kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: wisecow
+          config: .github/kind-config.yaml
 
-      - name: Deploy
+      - name: Install NGINX ingress controller
         run: |
-          kubectl apply -f k8s/
-          kubectl set image deployment/wisecow wisecow=${{ needs.build-and-push.outputs.image }}:${{ github.sha }}
-          kubectl rollout status deployment/wisecow
+          kubectl apply -f https://raw.githubusercontent.com/kubernetes/ingress-nginx/controller-v1.11.2/deploy/static/provider/kind/deploy.yaml
+          kubectl -n ingress-nginx wait --for=condition=complete job --all --timeout=180s
+          kubectl -n ingress-nginx wait --for=condition=ready pod -l app.kubernetes.io/component=controller --timeout=180s
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Load the new image into the cluster
+        run: |
+          docker pull "$IMAGE"
+          kind load docker-image "$IMAGE" --name wisecow
+
+      - name: Create TLS secret (self-signed certificate)
+        run: |
+          openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+            -keyout tls.key -out tls.crt \
+            -subj "/CN=wisecow.local" -addext "subjectAltName=DNS:wisecow.local"
+          kubectl create secret tls wisecow-tls --key tls.key --cert tls.crt
+
+      - name: Deploy wisecow
+        run: |
+          kubectl apply -f k8s/service.yaml -f k8s/ingress.yaml
+          sed "s|image: .*|image: $IMAGE|" k8s/deployment.yaml | kubectl apply -f -
+          kubectl rollout status deployment/wisecow --timeout=120s
+          kubectl get pods,svc,ingress
+
+      - name: Verify the app over HTTPS
+        run: |
+          curl -sk --fail --retry 10 --retry-delay 3 --retry-all-errors \
+            --resolve wisecow.local:443:127.0.0.1 https://wisecow.local/
+          echo "HTTP request is redirected to HTTPS:"
+          curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\n" \
+            --resolve wisecow.local:80:127.0.0.1 http://wisecow.local/
