@@ -10,7 +10,7 @@ ENV PATH="/usr/games:${PATH}"
 RUN useradd --system --create-home --uid 10001 wisecow
 WORKDIR /app
 COPY --chown=wisecow:wisecow wisecow.sh .
-RUN chmod +x wisecow.sh
+RUN chmod +x wisecow.sh && chown wisecow:wisecow /app
 
 USER 10001
 EXPOSE 4499
