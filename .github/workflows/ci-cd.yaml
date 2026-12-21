@@ -43,15 +43,19 @@ jobs:
       packages: read
     env:
       IMAGE: ${{ needs.build-and-push.outputs.image }}:${{ github.sha }}
-      KUBECONFIG: /home/runner/.kube/config
+      KUBECONFIG: /tmp/docker-desktop-kubeconfig
     steps:
       - uses: actions/checkout@v4
 
       - uses: azure/setup-kubectl@v4
 
+      - name: Prepare Docker Desktop kubeconfig
+        run: |
+          cp /home/runner/.kube/config "$KUBECONFIG"
+          chmod 600 "$KUBECONFIG"
+
       - name: Verify Docker Desktop Kubernetes
         run: |
-          kubectl config use-context docker-desktop
           kubectl cluster-info
           kubectl get nodes
 
