@@ -43,6 +43,7 @@ Deploy the wisecow application as a k8s app
 - [GitHub Actions build and deployment workflow](docs/GITHUB-ACTIONS.md)
 - [Kubernetes Deployment, Service, Ingress and TLS](docs/KUBERNETES.md)
 - [Local Docker-hosted GitHub Actions runner](docs/LOCAL-RUNNER.md)
+- [Complete local Windows setup and troubleshooting](docs/LOCAL-SETUP.md)
 
 ## Run with Docker
 ```
