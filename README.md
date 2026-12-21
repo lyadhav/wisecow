@@ -37,6 +37,13 @@ Deploy the wisecow application as a k8s app
 | `k8s/ingress.yaml` | NGINX Ingress that serves the app over HTTPS using the `wisecow-tls` secret |
 | `.github/workflows/ci-cd.yaml` | CI/CD pipeline: build, push, deploy and verify |
 
+## Detailed setup guides
+
+- [Docker build and container execution](docs/DOCKER.md)
+- [GitHub Actions build and deployment workflow](docs/GITHUB-ACTIONS.md)
+- [Kubernetes Deployment, Service, Ingress and TLS](docs/KUBERNETES.md)
+- [Local Docker-hosted GitHub Actions runner](docs/LOCAL-RUNNER.md)
+
 ## Run with Docker
 ```
 docker build -t wisecow .
