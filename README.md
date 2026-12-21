@@ -65,7 +65,19 @@ To open it in a browser, add `<INGRESS_IP> wisecow.local` to your hosts file and
 ## CI/CD
 `.github/workflows/ci-cd.yaml` runs on every push to `main` (or manually from the Actions tab):
 
-1. **build-and-push**: builds the image and pushes it to GitHub Container Registry as `ghcr.io/<owner>/wisecow:<commit-sha>` and `:latest`.
-2. **deploy**: creates a Kubernetes cluster with [kind](https://kind.sigs.k8s.io/) on the runner, installs the NGINX ingress controller, creates the TLS secret, deploys the new image and checks that the app responds over HTTPS.
+1. **build-and-push** runs on GitHub-hosted Ubuntu and pushes `ghcr.io/<owner>/wisecow:<commit-sha>` and `:latest` to GHCR.
+2. **deploy-local** runs on a Windows self-hosted runner, deploys the commit-SHA image to Docker Desktop Kubernetes, creates the GHCR pull secret and TLS secret, installs NGINX Ingress, and verifies HTTPS.
 
-No secrets are needed; the workflow uses the built-in `GITHUB_TOKEN`.
+No repository secrets are needed for the workflow. It uses the built-in `GITHUB_TOKEN`.
+
+### Register the local self-hosted runner
+
+In the GitHub repository, open **Settings > Actions > Runners > New self-hosted runner** and select Windows x64. Configure the runner with the labels `self-hosted`, `Windows`, and `wisecow-local`.
+
+On the local machine, keep Docker Desktop running and configure kubectl with the `docker-desktop` context. Ensure OpenSSL is available in `PATH` (Git for Windows provides it).
+
+Add this entry once to `C:\Windows\System32\drivers\etc\hosts`:
+
+```text
+127.0.0.1 wisecow.local
+```
