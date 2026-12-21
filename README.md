@@ -66,7 +66,7 @@ To open it in a browser, add `<INGRESS_IP> wisecow.local` to your hosts file and
 `.github/workflows/ci-cd.yaml` runs on every push to `main` (or manually from the Actions tab):
 
 1. **build-and-push** runs on GitHub-hosted Ubuntu and pushes `ghcr.io/<owner>/wisecow:<commit-sha>` and `:latest` to GHCR.
-2. **deploy** runs on GitHub-hosted Ubuntu, creates a temporary kind Kubernetes cluster, installs NGINX Ingress, creates the TLS secret, deploys the commit-SHA image and verifies HTTPS.
+2. **deploy** runs on the Docker-hosted Windows self-hosted runner, connects to Docker Desktop Kubernetes, installs NGINX Ingress, creates the TLS secret and deploys the commit-SHA image persistently.
 
 No repository secrets are needed for the workflow. It uses the built-in `GITHUB_TOKEN`.
 
