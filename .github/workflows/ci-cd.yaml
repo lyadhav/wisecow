@@ -85,7 +85,11 @@ jobs:
 
       - name: Verify HTTPS
         run: |
+          kubectl -n ingress-nginx port-forward svc/ingress-nginx-controller 8443:443 8080:80 \
+            >/tmp/wisecow-port-forward.log 2>&1 &
+          PF_PID=$!
+          trap 'kill "$PF_PID" 2>/dev/null || true' EXIT
           curl -sk --fail --retry 10 --retry-delay 3 --retry-all-errors \
-            --resolve wisecow.local:443:127.0.0.1 https://wisecow.local/
+            --resolve wisecow.local:8443:127.0.0.1 https://wisecow.local:8443/
           curl -s -o /dev/null -w "%{http_code} -> %{redirect_url}\n" \
-            --resolve wisecow.local:80:127.0.0.1 http://wisecow.local/
+            --resolve wisecow.local:8080:127.0.0.1 http://wisecow.local:8080/
